@@ -109,6 +109,8 @@ main{padding:14px 14px 0;max-width:720px;margin:0 auto}
 .stat b{font-size:13px;color:var(--ink);font-weight:800;margin-left:1px}
 .stat.warm b{color:#B4623F}
 .stat.sage b{color:#4F7B46}
+.stat.cool b{color:#3D5E8B}
+.stat.pass b{color:#6B4F94}
 .gbars{margin-top:11px;display:flex;flex-direction:column;gap:5px}
 .gbar{display:flex;align-items:center;gap:8px;background:none;border:0;padding:2px 0;font:inherit;text-align:left;width:100%}
 .gbar .nm{font-size:11px;color:var(--ink-2);width:80px;flex:0 0 auto;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -166,6 +168,7 @@ main{padding:14px 14px 0;max-width:720px;margin:0 auto}
 .chip.c-new.on{background:#E8F0FA;border-color:#B4CBE7;color:#3D5E8B;font-weight:700}
 .chip.c-plan.on{background:#FBE5D8;border-color:#F0BEA3;color:#A0522C;font-weight:700}
 .chip.c-done.on{background:#E2876F;border-color:#E2876F;color:#fff;font-weight:800}
+.chip.c-hand.on{background:#EFE9F7;border-color:#C9B8E3;color:#6B4F94;font-weight:700}
 
 .addrow{
   width:100%;margin-top:8px;border:1px dashed #E5D8CA;background:#FFFDFA;color:var(--ink-3);
@@ -307,7 +310,7 @@ main{padding:14px 14px 0;max-width:720px;margin:0 auto}
 <main>
   <div class="warn" id="storewarn" hidden>⚠︎ 이 브라우저에서는 자동 저장이 막혀 있어요. 창을 닫으면 체크한 내용이 사라지니, 사파리나 크롬에서 열어 주세요.</div>
   <section class="dash" id="dash"></section>
-  <p class="hint">칩을 탭해 <b>구매·당근</b> 상태를 바꾸고, 품목 이름을 누르면 메모를 고칠 수 있어요. 바뀐 내용은 자동 저장돼요.</p>
+  <p class="hint">칩을 탭해 <b>구매·경로</b> 상태를 바꾸고, 품목 이름을 누르면 메모를 고칠 수 있어요. 바뀐 내용은 자동 저장돼요.</p>
   <div class="countline" id="countline"></div>
   <div id="list"></div>
 </main>
@@ -567,8 +570,8 @@ var DEFAULT = [
    ========================================================= */
 var STORE_KEY='jwon-baby-checklist-v1';
 var BUY=[{v:'none',l:'미구매'},{v:'done',l:'구매완료'},{v:'hold',l:'보류'}];
-var CARROT=[{v:'undecided',l:'미정'},{v:'new',l:'새상품'},{v:'plan',l:'당근예정'},{v:'done',l:'당근완료'}];
-var FILTERS=[{v:'all',l:'전체'},{v:'todo',l:'미구매만'},{v:'done',l:'구매완료'},{v:'carrot',l:'당근만'},{v:'hold',l:'보류'}];
+var CARROT=[{v:'undecided',l:'미정'},{v:'new',l:'새상품'},{v:'hand',l:'물려받음'},{v:'plan',l:'당근예정'},{v:'done',l:'당근완료'}];
+var FILTERS=[{v:'all',l:'전체'},{v:'todo',l:'미구매만'},{v:'done',l:'구매완료'},{v:'carrot',l:'경로 정함'},{v:'hold',l:'보류'}];
 
 var storageOK=true;
 try{ localStorage.setItem('__pickle_t','1'); localStorage.removeItem('__pickle_t'); }
@@ -607,7 +610,7 @@ function sanitize(groups){
           name:x.name.trim().slice(0,80),
           memo:(typeof x.memo==='string')?x.memo.slice(0,300):'',
           buy:(['none','done','hold'].indexOf(x.buy)>=0)?x.buy:'none',
-          carrot:(['undecided','new','plan','done'].indexOf(x.carrot)>=0)?x.carrot:'undecided'
+          carrot:(['undecided','new','hand','plan','done'].indexOf(x.carrot)>=0)?x.carrot:'undecided'
         });
       });
       gg.sections.push(ss);
@@ -684,7 +687,7 @@ function findItem(id){
   return null;
 }
 function groupStats(g){
-  var st={total:0,done:0,todo:0,hold:0,plan:0,cdone:0,fresh:0};
+  var st={total:0,done:0,todo:0,hold:0,plan:0,cdone:0,fresh:0,hand:0};
   g.sections.forEach(function(s){
     s.items.forEach(function(x){
       st.total++;
@@ -694,17 +697,18 @@ function groupStats(g){
       if(x.carrot==='plan') st.plan++;
       else if(x.carrot==='done') st.cdone++;
       else if(x.carrot==='new') st.fresh++;
+      else if(x.carrot==='hand') st.hand++;
     });
   });
   st.pct=st.total?Math.round(st.done/st.total*100):0;
   return st;
 }
 function allStats(){
-  var t={total:0,done:0,todo:0,hold:0,plan:0,cdone:0,fresh:0,pct:0};
+  var t={total:0,done:0,todo:0,hold:0,plan:0,cdone:0,fresh:0,hand:0,pct:0};
   state.groups.forEach(function(g){
     var s=groupStats(g);
     t.total+=s.total; t.done+=s.done; t.todo+=s.todo; t.hold+=s.hold;
-    t.plan+=s.plan; t.cdone+=s.cdone; t.fresh+=s.fresh;
+    t.plan+=s.plan; t.cdone+=s.cdone; t.fresh+=s.fresh; t.hand+=s.hand;
   });
   t.pct=t.total?Math.round(t.done/t.total*100):0;
   return t;
@@ -754,6 +758,8 @@ function renderDash(){
     '<div class="stat sage">구매완료 <b>'+t.done+'</b></div>'+
     '<div class="stat">남은 <b>'+t.todo+'</b>개</div>'+
     '<div class="stat">보류 <b>'+t.hold+'</b>개</div>'+
+    '<div class="stat cool">새상품 <b>'+t.fresh+'</b></div>'+
+    '<div class="stat pass">물려받음 <b>'+t.hand+'</b></div>'+
     '<div class="stat warm">당근예정 <b>'+t.plan+'</b></div>'+
     '<div class="stat warm">당근완료 <b>'+t.cdone+'</b></div>'+
     '</div>';
@@ -782,7 +788,7 @@ function matches(x){
     case 'todo': return x.buy==='none';
     case 'done': return x.buy==='done';
     case 'hold': return x.buy==='hold';
-    case 'carrot': return x.carrot==='plan'||x.carrot==='done';
+    case 'carrot': return x.carrot!=='undecided';
   }
   return true;
 }
@@ -797,7 +803,7 @@ function chipsHTML(x){
     return '<button class="chip c-'+o.v+(on?' on':'')+'" data-act="carrot" data-id="'+esc(x.id)+'" data-val="'+o.v+'" aria-pressed="'+on+'">'+o.l+'</button>';
   }).join('');
   return '<div class="chiprow"><span class="lbl">구매</span>'+b+'</div>'+
-         '<div class="chiprow"><span class="lbl">당근</span>'+c+'</div>';
+         '<div class="chiprow"><span class="lbl">경로</span>'+c+'</div>';
 }
 
 function itemHTML(x){
@@ -909,7 +915,7 @@ function openEditor(opts){
   html+='<label class="field"><span>소분류</span><select id="f-sec">'+options+'</select></label>';
   html+='<label class="field"><span>메모 (브랜드 · 가격 · 비고)</span><textarea id="f-memo" maxlength="300" placeholder="짧게 적어두면 나중에 보기 편해요">'+esc(x?x.memo:'')+'</textarea></label>';
   if(x){
-    html+='<p class="help">구매 상태: <b>'+(BUY.filter(function(o){return o.v===x.buy;})[0]||BUY[0]).l+'</b> · 당근 상태: <b>'+(CARROT.filter(function(o){return o.v===x.carrot;})[0]||CARROT[0]).l+'</b><br>상태는 목록의 칩을 눌러서 바꿔요.</p>';
+    html+='<p class="help">구매 상태: <b>'+(BUY.filter(function(o){return o.v===x.buy;})[0]||BUY[0]).l+'</b> · 경로: <b>'+(CARROT.filter(function(o){return o.v===x.carrot;})[0]||CARROT[0]).l+'</b><br>상태는 목록의 칩을 눌러서 바꿔요.</p>';
   }
   html+='</div>';
   html+='<div class="sheetfoot">';
@@ -978,7 +984,7 @@ function openSettings(){
   html+='<div class="sheethead"><h2>설정 · 백업</h2>'+
         '<button class="x" data-act="close-sheet" aria-label="닫기">✕</button></div>';
   html+='<div class="sheetbody">';
-  html+='<p class="help">지금 <b>'+t.total+'개</b> 품목 · 구매완료 <b>'+t.done+'</b>개 · 당근 예정/완료 <b>'+(t.plan+t.cdone)+'</b>개.<br>'+
+  html+='<p class="help">지금 <b>'+t.total+'개</b> 품목 · 구매완료 <b>'+t.done+'</b>개 · 경로 정함 <b>'+(t.fresh+t.hand+t.plan+t.cdone)+'</b>개.<br>'+
         '바꾼 내용은 <b>이 기기 이 브라우저에만</b> 자동 저장돼요. 폰과 PC를 같이 쓰거나 나중에 되돌릴 때는 JSON으로 내보내 두세요.'+
         (storageOK?'':'<br><b style="color:#BE5238">지금 이 환경에서는 자동 저장이 막혀 있어요. 창을 닫으면 바뀐 내용이 사라져요.</b>')+'</p>';
   html+='<div class="setrow"><button class="btn ghost" data-act="export">JSON 내보내기</button>'+
@@ -1077,7 +1083,7 @@ function importJSON(){
 function resetAll(){
   askConfirm({
     title:'처음 상태로 되돌릴까?',
-    desc:'체크한 구매·당근 상태, 직접 고친 이름과 메모가 모두 지워지고 처음 목록으로 돌아가요. 이건 되돌릴 수 없어요.',
+    desc:'체크한 구매·경로 상태, 직접 고친 이름과 메모가 모두 지워지고 처음 목록으로 돌아가요. 이건 되돌릴 수 없어요.',
     okText:'초기화'
   }).then(function(ok){
     if(!ok) return;
@@ -1135,6 +1141,7 @@ document.addEventListener('click',function(e){
     persist(); render();
     if(act==='buy'&&val==='done') toast('구매완료로 체크!');
     if(act==='carrot'&&val==='done') toast('당근으로 구했네요 👍');
+    if(act==='carrot'&&val==='hand') toast('물려받는 걸로 정했어요 👍');
     return;
   }
   if(act==='edit'){

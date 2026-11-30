@@ -383,7 +383,7 @@ var DEFAULT = [
   ]
 },
 {
-  id:'baby', emoji:'👶', name:'아기 생활용품', sub:'옷 · 목욕 · 거실',
+  id:'baby', emoji:'👶', name:'아기 생활용품', short:'아기용품', sub:'옷 · 목욕 · 거실',
   sections:[
     {id:'a-cloth', name:'의류 · 착용', items:[
       it('배냇저고리 3~5벌','병원·조리원 지급분 확인 후 조절'),
@@ -732,6 +732,7 @@ function sanitize(groups){
       id:(typeof g.id==='string'&&g.id)?g.id:'g'+gi,
       emoji:g.emoji||'🍼',
       name:(typeof g.name==='string'&&g.name.trim())?g.name.trim():'분류 '+(gi+1),
+      short:(typeof g.short==='string')?g.short:'',
       sub:g.sub||'',
       sections:[]
     };
@@ -881,7 +882,7 @@ function renderTabs(){
     var s=groupStats(g);
     var on=(g.id===ui.gid)?' on':'';
     return '<button class="tab'+on+'" data-act="tab" data-gid="'+esc(g.id)+'">'+
-      '<span class="tnm">'+esc(g.emoji)+'\u00a0'+esc(g.name.replace(' 준비물',''))+'</span>'+
+      '<span class="tnm">'+esc(g.emoji)+'\u00a0'+esc(g.short||g.name.replace(' 준비물',''))+'</span>'+
       '<span class="cnt">'+s.done+'/'+s.total+'</span></button>';
   }).join('');
 }

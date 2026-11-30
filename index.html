@@ -61,10 +61,10 @@ button:active{transform:scale(.985)}
 .tab{
   flex:1;min-width:0;border:0;background:transparent;border-radius:11px;padding:5px 1px 4px;
   display:flex;flex-direction:column;align-items:center;gap:0;color:var(--ink-2);
-  font-size:11.5px;font-weight:600;letter-spacing:-.03em;min-height:44px;justify-content:center;line-height:1.18;
+  font-size:11px;font-weight:600;letter-spacing:-.04em;min-height:48px;justify-content:center;line-height:1.15;
 }
 .tab .tnm{display:block;word-break:keep-all;overflow-wrap:break-word;max-width:100%}
-.tab .cnt{font-size:9.5px;font-weight:500;opacity:.85;margin-top:2px}
+.tab .cnt{font-size:9px;font-weight:500;opacity:.85;margin-top:3px}
 .tab.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(120,100,90,.14)}
 .toolrow{display:flex;align-items:center;gap:6px;margin-top:8px}
 .filters{display:flex;gap:6px;overflow-x:auto;flex:1;padding-bottom:2px;scrollbar-width:none}
@@ -881,7 +881,7 @@ function renderTabs(){
     var s=groupStats(g);
     var on=(g.id===ui.gid)?' on':'';
     return '<button class="tab'+on+'" data-act="tab" data-gid="'+esc(g.id)+'">'+
-      '<span class="tnm">'+esc(g.emoji)+' '+esc(g.name.replace(' 준비물',''))+'</span>'+
+      '<span class="tnm">'+esc(g.emoji)+'\u00a0'+esc(g.name.replace(' 준비물',''))+'</span>'+
       '<span class="cnt">'+s.done+'/'+s.total+'</span></button>';
   }).join('');
 }

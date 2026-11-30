@@ -1302,7 +1302,7 @@ var POLL_MS=20000;
 
 var NETTXT={init:'연결 중…',syncing:'동기화 중…',live:'실시간 공유 중',poll:'공유 중 (자동 갱신)',local:'이 기기에만 저장',error:'공유 오류',offline:'오프라인'};
 var roomId='';
-var sb=null, chan=null, chanOK=false;
+var sb=null, chan=null, chanOK=false, chanStatus='idle', chanRetry=null;
 var netState='init';
 var pushTimer=null, pushing=false, pushAgain=false;
 var tableMissing=false;
@@ -1400,21 +1400,28 @@ function subscribeChannel(){
   if(!sb) return;
   try{
     if(chan){ try{ sb.removeChannel(chan); }catch(e){} chan=null; }
+    chanStatus='connecting';
     chan=sb.channel('checklists-'+roomId);
     chan.on('postgres_changes',{event:'*',schema:'public',table:SB_TABLE,filter:'room_id=eq.'+roomId},onRemoteRow);
     chan.subscribe(function(status){
-      if(status==='SUBSCRIBED'){ chanOK=true; setNet(dbBlocked?'local':'live'); }
-      else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
-        if(chanOK!==false) chanOK=false;
+      if(status==='SUBSCRIBED'){
+        chanOK=true; chanStatus='joined';
+        setNet(dbBlocked?'local':'live');
+      }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
+        chanOK=false; chanStatus='error';
         if(!dbBlocked && netState!=='offline') setNet('poll');
-        channelsDown();
-        setTimeout(function(){ if(!chanOK && !tableMissing){ subscribeChannel(); } },9000);
+        if(!chanRetry){
+          chanRetry=setTimeout(function(){
+            chanRetry=null;
+            if(chanStatus==='error' && !tableMissing) subscribeChannel();
+          },8000);
+        }
       }else if(status==='CLOSED'){
-        chanOK=false;
+        chanOK=false; chanStatus='idle';
       }
     });
   }catch(e){
-    chanOK=false;
+    chanOK=false; chanStatus='error';
     if(!tableMissing) setNet('poll');
   }
 }
@@ -1441,11 +1448,10 @@ function initialPull(){
     tableMissing=false; dbBlocked='';
     hideSyncNote();
     var curAt=Date.parse(state.updatedAt||'')||0;
-    if(!row){ if(!chanOK) subscribeChannel(); flushPush(); return; }
+    if(!row){ flushPush(); return; }
     var at=Date.parse(row.updated_at||'')||0;
     if(hadLocalData && curAt && curAt>at+1500){ flushPush(); return; }
     if(!applyRemote(row.data,at,{silent:true})){ flushPush(); return; }
-    if(!chanOK) subscribeChannel();
     setNet(chanOK?'live':'poll');
   });
 }

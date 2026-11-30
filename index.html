@@ -723,6 +723,11 @@ var saveTimer=null;
 
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 
+function defShort(id){
+  for(var i=0;i<DEFAULT.length;i++){ if(DEFAULT[i].id===id) return DEFAULT[i].short||''; }
+  return '';
+}
+
 function sanitize(groups){
   var out=[];
   if(!Array.isArray(groups)) return clone(DEFAULT);
@@ -732,7 +737,7 @@ function sanitize(groups){
       id:(typeof g.id==='string'&&g.id)?g.id:'g'+gi,
       emoji:g.emoji||'🍼',
       name:(typeof g.name==='string'&&g.name.trim())?g.name.trim():'분류 '+(gi+1),
-      short:(typeof g.short==='string')?g.short:'',
+      short:(typeof g.short==='string'&&g.short)?g.short:defShort(g.id),
       sub:g.sub||'',
       sections:[]
     };

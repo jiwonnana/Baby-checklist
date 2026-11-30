@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="출산준비물">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="apple-touch-icon.png">
-<title>지원이의 출산·제왕·조리원 준비물</title>
+<title>지원이의 출산·아기 생활용품·조리원 준비물</title>
 <style>
 :root{
   --bg:#FBF7F3;
@@ -57,13 +57,14 @@ button:active{transform:scale(.985)}
   -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
   padding:8px max(14px,calc(50% - 346px)) 9px;border-bottom:1px solid rgba(239,229,218,.85);
 }
-.tabs{display:flex;gap:5px;background:#F2EAE1;padding:4px;border-radius:15px}
+.tabs{display:flex;gap:4px;background:#F2EAE1;padding:4px;border-radius:15px}
 .tab{
-  flex:1;border:0;background:transparent;border-radius:11px;padding:6px 2px 5px;
+  flex:1;min-width:0;border:0;background:transparent;border-radius:11px;padding:5px 1px 4px;
   display:flex;flex-direction:column;align-items:center;gap:0;color:var(--ink-2);
-  font-size:12.5px;font-weight:600;letter-spacing:-.02em;min-height:44px;justify-content:center;
+  font-size:11.5px;font-weight:600;letter-spacing:-.03em;min-height:44px;justify-content:center;line-height:1.18;
 }
-.tab .cnt{font-size:10px;font-weight:500;opacity:.85;margin-top:1px}
+.tab .tnm{display:block;word-break:keep-all;overflow-wrap:break-word;max-width:100%}
+.tab .cnt{font-size:9.5px;font-weight:500;opacity:.85;margin-top:2px}
 .tab.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(120,100,90,.14)}
 .toolrow{display:flex;align-items:center;gap:6px;margin-top:8px}
 .filters{display:flex;gap:6px;overflow-x:auto;flex:1;padding-bottom:2px;scrollbar-width:none}
@@ -116,7 +117,7 @@ main{padding:14px 14px 0;max-width:720px;margin:0 auto}
 .stat.pass b{color:#6B4F94}
 .gbars{margin-top:11px;display:flex;flex-direction:column;gap:5px}
 .gbar{display:flex;align-items:center;gap:8px;background:none;border:0;padding:2px 0;font:inherit;text-align:left;width:100%}
-.gbar .nm{font-size:11px;color:var(--ink-2);width:80px;flex:0 0 auto;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gbar .nm{font-size:10.5px;color:var(--ink-2);width:98px;flex:0 0 auto;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gbar .track{flex:1;height:5px;border-radius:99px;background:#F1E8DF;overflow:hidden}
 .gbar .fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#F5C2AE,#E2876F);transition:width .3s}
 .gbar .num{font-size:10.5px;color:var(--ink-3);width:52px;text-align:right;letter-spacing:-.02em}
@@ -359,44 +360,16 @@ var DEFAULT = [
       it('젖병 세제 · 솔 · 건조대'),
       it('건티슈 (입·얼굴·엉덩이용)','가제손수건 대신 이 조합으로'),
       it('밤부 엠보손수건 10~15장','목에 두르기 · 목욕용'),
-      it('수유쿠션'),
-      it('역류방지 쿠션'),
       it('유축기 (모유수유 시)','조리원 유축기 대여 여부 확인 후 결정'),
       it('모유저장팩'),
       it('수유패드'),
       it('분유 (병원 지정 브랜드)','퇴원 후 먹일 브랜드 1캔만')
     ]},
-    {id:'b-cloth', name:'의류 · 침구', items:[
-      it('배냇저고리 3~5벌'),
-      it('내복 · 바디수트 5~7벌','3월 봄 아기 · 얇은 면/밤부'),
-      it('속싸개 2~3장'),
-      it('스와들업 2벌','S 사이즈부터'),
-      it('겉싸개 1~2장','퇴원 · 초봄 외출용'),
-      it('손싸개 · 발싸개 각 2~3개'),
-      it('신생아 양말 3~5켤레'),
-      it('신생아 모자 2개'),
-      it('아기 침대 (신생아용)','범퍼는 안전상 생략'),
-      it('방수요 2장'),
-      it('아기 이불 · 얇은 블랭킷','봄용')
-    ]},
-    {id:'b-hyg', name:'기저귀 · 목욕 · 위생', items:[
+    {id:'b-base', name:'기저귀 · 신생아 기본', items:[
       it('신생아 기저귀 1단계 1~2팩'),
       it('아기 물티슈 (캡형) 4~6개'),
       it('기저귀 갈이대','허리 부담 적은 높이로'),
-      it('기저귀 휴지통'),
-      it('아기 욕조'),
-      it('목욕타월 2~3장'),
-      it('아기 워시 (바스)'),
-      it('아기 로션'),
-      it('수딩젤'),
-      it('발진 크림 (비판텐)'),
-      it('아기 세탁세제'),
-      it('아기 세탁망 · 빨래건조대'),
-      it('비접촉 체온계'),
-      it('온습도계'),
-      it('아기 손톱깎이 세트'),
-      it('면봉 · 생리식염수'),
-      it('가습기','겨울·봄 건조 대비')
+      it('기저귀 휴지통')
     ]},
     {id:'b-out', name:'외출 · 이동', items:[
       it('신생아 카시트 (바구니형)','맥시코시 코랄 슬라이드 프로 · 싸이벡스 클라우드 T · 브라이텍스 비교 중'),
@@ -406,9 +379,52 @@ var DEFAULT = [
       it('기저귀가방'),
       it('유모차 방풍 · 레인커버','봄 출산이라 보류 가능','none','undecided'),
       it('카시트 이너시트','여름 대비 · 지금은 보류','hold','undecided')
+    ]}
+  ]
+},
+{
+  id:'baby', emoji:'👶', name:'아기 생활용품', sub:'옷 · 목욕 · 거실',
+  sections:[
+    {id:'a-cloth', name:'의류 · 착용', items:[
+      it('배냇저고리 3~5벌','병원·조리원 지급분 확인 후 조절'),
+      it('내복 · 바디수트 5~7벌','3월 봄 아기 · 얇은 면/밤부'),
+      it('우주복 2~3벌','외출·잠옷 겸용'),
+      it('속싸개 2~3장'),
+      it('스와들업 2벌','S 사이즈부터'),
+      it('겉싸개 1~2장','퇴원 · 초봄 외출용'),
+      it('손싸개 · 발싸개 각 2~3개'),
+      it('신생아 양말 3~5켤레'),
+      it('신생아 모자 2개'),
+      it('턱받이 3~5장'),
+      it('아기 옷걸이 20개','어깨선 안 늘어나는 유아용')
     ]},
-    {id:'b-home', name:'거실 · 환경', items:[
-      it('아기매트 (거실)','알집 제로매트 240×140 2장 · 11번가 321,850원 확인'),
+    {id:'a-bed', name:'침구 · 매트', items:[
+      it('아기 침대 (신생아용)','범퍼는 안전상 생략'),
+      it('아기 이불 · 얇은 블랭킷','봄용'),
+      it('방수요 2장'),
+      it('아기매트 (거실)','알집 제로매트 240×140 2장 · 11번가 321,850원 확인')
+    ]},
+    {id:'a-bath', name:'목욕 · 세탁 · 위생', items:[
+      it('아기 욕조'),
+      it('목욕타월 2~3장'),
+      it('아기 워시 (바스)'),
+      it('아기 로션'),
+      it('수딩젤'),
+      it('발진 크림 (비판텐)'),
+      it('비접촉 체온계'),
+      it('온습도계'),
+      it('아기 손톱깎이 세트'),
+      it('면봉 · 생리식염수'),
+      it('아기 세탁세제','출생 전에 한 통 미리'),
+      it('아기 세탁망 · 빨래건조대')
+    ]},
+    {id:'a-care', name:'수유 · 돌봄', items:[
+      it('수유쿠션'),
+      it('역류방지 쿠션'),
+      it('바운서','필요해지면 그때','hold','undecided'),
+      it('아기 체육관 (짐)','생후 2~3개월')
+    ]},
+    {id:'a-home', name:'거실 · 안전', items:[
       it('아기 놀이방 울타리','뒤집기 시기 이후'),
       it('아기 안전문','계단 · 주방 입구'),
       it('콘센트 안전커버'),
@@ -418,8 +434,7 @@ var DEFAULT = [
       it('육아용품 정리함'),
       it('공기청정기','기존에 쓰는 게 있으면 생략'),
       it('로봇청소기','기존 사용 중','done','new'),
-      it('아기 체육관 (짐)','생후 2~3개월'),
-      it('바운서','필요해지면 그때','hold','undecided')
+      it('가습기','겨울·봄 건조 대비')
     ]}
   ]
 },
@@ -569,6 +584,127 @@ var DEFAULT = [
 })();
 
 /* =========================================================
+   예전 저장 데이터 합치기
+   v2에서 '아기 생활용품' 탭이 생기면서 옛 탭의 옷·생활 품목이 이사했어요.
+   이미 체크해 둔 구매/경로/메모 상태가 그대로 따라가도록 이름으로 맞춰 줍니다.
+   ========================================================= */
+var BACKUP_KEY='jwon-baby-checklist-backup-v1';
+var MOVED_SEC={'b-cloth':'a-cloth','b-hyg':'a-bath','b-home':'a-home'};
+
+function normName(s){
+  return String(s==null?'':s).toLowerCase()
+    .replace(/[\s\u00a0·・,\.\-\(\)\[\]\/\\~]+/g,'');
+}
+function hasNewTab(groups){
+  if(!Array.isArray(groups)) return false;
+  for(var i=0;i<groups.length;i++){ if(groups[i] && groups[i].id==='baby') return true; }
+  return false;
+}
+function mergeSavedGroups(savedGroups){
+  var saved=[];
+  (savedGroups||[]).forEach(function(g){
+    if(!g||!Array.isArray(g.sections)) return;
+    g.sections.forEach(function(s){
+      if(!s||!Array.isArray(s.items)) return;
+      s.items.forEach(function(x){
+        if(x&&typeof x.name==='string'&&x.name.trim()){
+          saved.push({gid:String(g.id||''), sid:String(s.id||''), x:x});
+        }
+      });
+    });
+  });
+  if(!saved.length) return clone(DEFAULT);
+
+  var byKey={}, taken={};
+  saved.forEach(function(r,i){
+    r.i=i;
+    var k=normName(r.x.name);
+    var key=r.gid+'|'+k;
+    if(!byKey[key]) byKey[key]=[];
+    byKey[key].push(r);
+  });
+  function pick(list){
+    if(!list) return null;
+    for(var i=0;i<list.length;i++){ if(!taken[list[i].i]) return list[i]; }
+    return null;
+  }
+  function apply(item,rec){
+    taken[rec.i]=true;
+    var x=rec.x;
+    if(typeof x.name==='string'&&x.name.trim()) item.name=x.name.trim().slice(0,80);
+    if(typeof x.memo==='string'&&x.memo!=='') item.memo=x.memo.slice(0,300);
+    if(['none','done','hold'].indexOf(x.buy)>=0) item.buy=x.buy;
+    if(['undecided','new','hand','plan','done'].indexOf(x.carrot)>=0) item.carrot=x.carrot;
+  }
+
+  var out=clone(DEFAULT);
+
+  /* 1단계: 같은 탭 안에서 이름으로 먼저 맞춥니다 */
+  var pairs=[];
+  out.forEach(function(g){
+    g.sections.forEach(function(sec){
+      sec.items.forEach(function(item){
+        var p={item:item, gid:g.id, rec:null};
+        var rec=pick(byKey[g.id+'|'+normName(item.name)]);
+        if(rec){ p.rec=rec; taken[rec.i]=true; }
+        pairs.push(p);
+      });
+    });
+  });
+
+  /* 2단계: 새 탭으로 이사한 품목은 탭이 다르니, 남은 것끼리 이름이 하나씩일 때만 연결 */
+  var leftSaved={}, leftDef={};
+  saved.forEach(function(r){
+    if(taken[r.i]) return;
+    var k=normName(r.x.name);
+    if(!leftSaved[k]) leftSaved[k]=[];
+    leftSaved[k].push(r);
+  });
+  pairs.forEach(function(p){
+    if(p.rec) return;
+    var k=normName(p.item.name);
+    if(!leftDef[k]) leftDef[k]=[];
+    leftDef[k].push(p);
+  });
+  pairs.forEach(function(p){
+    if(p.rec) return;
+    var k=normName(p.item.name);
+    if((leftSaved[k]||[]).length===1 && (leftDef[k]||[]).length===1){
+      var rec=pick(leftSaved[k]);
+      if(rec){ p.rec=rec; taken[rec.i]=true; }
+    }
+  });
+
+  /* 3단계: 맞춘 상태를 옮겨 담기 */
+  pairs.forEach(function(p){ if(p.rec) apply(p.item,p.rec); });
+
+  /* 직접 추가했거나 이름을 바꿔 둔 품목은 잃지 않게 덧붙임 */
+  saved.forEach(function(r){
+    if(taken[r.i]) return;
+    var G=null,S=null;
+    out.forEach(function(g){ if(g.id===r.gid) G=g; });
+    if(!G) return;
+    var sid=MOVED_SEC[r.sid]||r.sid;
+    G.sections.forEach(function(s){ if(s.id===sid) S=s; });
+    if(!S && MOVED_SEC[r.sid]){
+      out.forEach(function(g){ if(g.id!=='baby') return; g.sections.forEach(function(s){ if(s.id===MOVED_SEC[r.sid]) S=s; }); });
+    }
+    if(!S) S=G.sections[0];
+    if(!S) return;
+    var x=r.x;
+    S.items.push({
+      id:(typeof x.id==='string'&&/^u/.test(x.id))?x.id:newId(),
+      name:String(x.name).trim().slice(0,80),
+      memo:(typeof x.memo==='string')?x.memo.slice(0,300):'',
+      buy:(['none','done','hold'].indexOf(x.buy)>=0)?x.buy:'none',
+      carrot:(['undecided','new','hand','plan','done'].indexOf(x.carrot)>=0)?x.carrot:'undecided'
+    });
+    taken[r.i]=true;
+  });
+  return out;
+}
+
+/* =========================================================
    상태
    ========================================================= */
 var STORE_KEY='jwon-baby-checklist-v1';
@@ -626,10 +762,10 @@ function sanitize(groups){
 function newId(){ return 'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 
 function load(){
-  var groups=null;
+  var groups=null, raw=null;
   if(storageOK){
     try{
-      var raw=localStorage.getItem(STORE_KEY);
+      raw=localStorage.getItem(STORE_KEY);
       if(raw){
         var p=JSON.parse(raw);
         if(p && Array.isArray(p.groups)) groups=p.groups;
@@ -639,17 +775,23 @@ function load(){
     }catch(e){ groups=null; }
   }
   if(groups && groups.length){
-    var g2=sanitize(groups);
-    if(g2.length) return {groups:g2};
+    if(hasNewTab(groups)){
+      var g2=sanitize(groups);
+      if(g2.length) return {groups:g2, migrated:false};
+    }else{
+      /* 이전 버전 저장본 → 새 탭 병합. 덮어쓰기 전에 원본을 한 번 백업해 둡니다. */
+      try{ if(raw && !localStorage.getItem(BACKUP_KEY)) localStorage.setItem(BACKUP_KEY, raw); }catch(e){}
+      return {groups:mergeSavedGroups(groups), migrated:true};
+    }
   }
-  return {groups:clone(DEFAULT)};
+  return {groups:clone(DEFAULT), migrated:false};
 }
 
 function persist(){
   state.updatedAt=new Date().toISOString();
   if(!storageOK) return;
   try{
-    localStorage.setItem(STORE_KEY,JSON.stringify({app:'지원이의 준비물 체크',version:1,updatedAt:state.updatedAt,groups:state.groups,collapsed:ui.collapsed}));
+    localStorage.setItem(STORE_KEY,JSON.stringify({app:'지원이의 준비물 체크',version:2,updatedAt:state.updatedAt,groups:state.groups,collapsed:ui.collapsed}));
     flashSaved();
   }catch(e){
     storageOK=false;
@@ -739,7 +881,7 @@ function renderTabs(){
     var s=groupStats(g);
     var on=(g.id===ui.gid)?' on':'';
     return '<button class="tab'+on+'" data-act="tab" data-gid="'+esc(g.id)+'">'+
-      '<span>'+esc(g.emoji)+' '+esc(g.name.replace(' 준비물',''))+'</span>'+
+      '<span class="tnm">'+esc(g.emoji)+' '+esc(g.name.replace(' 준비물',''))+'</span>'+
       '<span class="cnt">'+s.done+'/'+s.total+'</span></button>';
   }).join('');
 }
@@ -1030,7 +1172,7 @@ function stamp(){
 }
 function exportJSON(){
   try{
-    var data={app:'지원이의 준비물 체크',version:1,exportedAt:new Date().toISOString(),groups:state.groups};
+    var data={app:'지원이의 준비물 체크',version:2,exportedAt:new Date().toISOString(),groups:state.groups};
     var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
     var url=URL.createObjectURL(blob);
     var a=document.createElement('a');
@@ -1063,7 +1205,7 @@ function importJSON(){
         input.remove();
         return;
       }
-      var cls=sanitize(groups);
+      var cls=hasNewTab(groups)?sanitize(groups):mergeSavedGroups(groups);
       askConfirm({
         title:'불러온 내용으로 바꿀까?',
         desc:'지금 체크해 둔 내용이 파일 내용으로 덮어써져요. 필요한 건 먼저 내보내 두세요.',
@@ -1191,10 +1333,15 @@ document.addEventListener('keydown',function(e){
 /* =========================================================
    시작
    ========================================================= */
-state=load();
+var loaded=load();
+state={groups:loaded.groups};
 ui={gid:state.groups[0].id, filter:'all', q:'', collapsed:savedCollapsed||{}};
 renderFilters();
 render();
+if(loaded.migrated){
+  persist();
+  setTimeout(function(){ toast('👶 아기 생활용품 탭이 새로 생겼어요'); },700);
+}
 if(!storageOK){
   document.getElementById('storewarn').hidden=false;
 }

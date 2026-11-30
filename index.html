@@ -1304,6 +1304,7 @@ var pollTimer=null;
 var deferredRemote=null;
 var hadLocalData=false;
 var syncNoteKind='', syncNoteClosed={};
+var dbBlocked='';   /* '' | 'missing' | 'denied' */
 
 function cleanRoom(s){
   s=String(s||'').trim().toLowerCase().slice(0,60);
@@ -1384,6 +1385,10 @@ function syncInit(){
   });
 }
 
+function channelsDown(){
+  if(!dbBlocked && netState==='live') setNet('poll');
+}
+
 function subscribeChannel(){
   if(!sb) return;
   try{
@@ -1391,10 +1396,11 @@ function subscribeChannel(){
     chan=sb.channel('checklists-'+roomId);
     chan.on('postgres_changes',{event:'*',schema:'public',table:SB_TABLE,filter:'room_id=eq.'+roomId},onRemoteRow);
     chan.subscribe(function(status){
-      if(status==='SUBSCRIBED'){ chanOK=true; if(!tableMissing) setNet('live'); }
+      if(status==='SUBSCRIBED'){ chanOK=true; if(!dbBlocked) setNet('live'); else setNet(dbBlocked==='missing'?'local':'error'); }
       else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
         if(chanOK!==false) chanOK=false;
-        if(!tableMissing && netState!=='offline') setNet('poll');
+        if(!dbBlocked && netState!=='offline') setNet('poll');
+        channelsDown();
         setTimeout(function(){ if(!chanOK && !tableMissing){ subscribeChannel(); } },9000);
       }else if(status==='CLOSED'){
         chanOK=false;
@@ -1425,7 +1431,7 @@ function initialPull(){
   if(!tableMissing) setNet('syncing');
   fetchRow(function(err,row){
     if(err){ handleDbError(err); return; }
-    tableMissing=false;
+    tableMissing=false; dbBlocked='';
     hideSyncNote();
     var curAt=Date.parse(state.updatedAt||'')||0;
     if(!row){ if(!chanOK) subscribeChannel(); flushPush(); return; }
@@ -1441,7 +1447,7 @@ function refreshNow(){
   if(!sb || tableMissing) return;
   fetchRow(function(err,row){
     if(err){ handleDbError(err); return; }
-    tableMissing=false;
+    tableMissing=false; dbBlocked='';
     hideSyncNote();
     if(!row){ if(!pushing&&!pushTimer) flushPush(); return; }
     var at=Date.parse(row.updated_at||'')||0;
@@ -1473,7 +1479,7 @@ function flushPush(){
     sb.from(SB_TABLE).upsert({room_id:roomId,data:doc,updated_at:iso},{onConflict:'room_id'}).then(function(res){
       pushing=false;
       if(res && res.error){ handleDbError(res.error,true); if(pushAgain){ pushAgain=false; flushPush(); } return; }
-      tableMissing=false;
+      tableMissing=false; dbBlocked='';
       hideSyncNote();
       deferredRemote=null;
       if(!state.updatedAt || (Date.parse(state.updatedAt)||0)<(Date.parse(iso)||0)) saveLocal(iso);
@@ -1538,14 +1544,14 @@ function handleDbError(err,isWrite){
   var msg=String((err&&err.message)||'');
   if(err && err.offline){ setNet(navigator.onLine?'error':'offline'); return; }
   if(code==='PGRST205' || code==='42P01' || code==='404' || /Could not find the table|does not exist/i.test(msg)){
-    tableMissing=true;
+    tableMissing=true; dbBlocked='missing';
     if(pushTimer){ clearTimeout(pushTimer); pushTimer=null; }
     setNet('local');
     showSyncNote('note','ⓘ 공유 저장소가 아직 준비되지 않아 지금은 <b>이 기기에만</b> 저장되고 있어요. 테이블이 만들어지면 자동으로 공유가 켜져요.');
     return;
   }
   if(code==='42501' || code==='401' || code==='403' || /row-level security|permission denied|Invalid API key|JWT/i.test(msg)){
-    tableMissing=false;
+    tableMissing=false; dbBlocked='denied';
     setNet('error');
     showSyncNote('rls','⚠︎ 공유 저장소 권한 설정이 필요해요. 지금은 <b>이 기기</b>에만 저장되고 있어요.');
     return;

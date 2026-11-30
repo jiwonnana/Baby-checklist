@@ -784,7 +784,7 @@ function sanitize(groups){
 function newId(){ return 'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 
 function load(){
-  var groups=null, raw=null, savedAt=null, p=null;
+  var groups=null, raw=null, savedAt=null, savedRoom='', p=null;
   if(storageOK){
     try{
       raw=localStorage.getItem(STORE_KEY);
@@ -794,17 +794,18 @@ function load(){
         else if(Array.isArray(p)) groups=p;
         if(p && p.collapsed && typeof p.collapsed==='object') savedCollapsed=p.collapsed;
         if(p && typeof p.updatedAt==='string' && !isNaN(Date.parse(p.updatedAt))) savedAt=p.updatedAt;
+        if(p && typeof p.room==='string') savedRoom=p.room;
       }
-    }catch(e){ groups=null; p=null; savedAt=null; }
+    }catch(e){ groups=null; p=null; savedAt=null; savedRoom=''; }
   }
   if(groups && groups.length){
     if(hasNewTab(groups)){
       var g2=sanitize(groups);
-      if(g2.length) return {groups:g2, migrated:false, updatedAt:savedAt, stored:true};
+      if(g2.length) return {groups:g2, migrated:false, updatedAt:savedAt, stored:true, room:savedRoom};
     }else{
       /* 이전 버전 저장본 → 새 탭 병합. 덮어쓰기 전에 원본을 한 번 백업해 둡니다. */
       try{ if(raw && !localStorage.getItem(BACKUP_KEY)) localStorage.setItem(BACKUP_KEY, raw); }catch(e){}
-      return {groups:mergeSavedGroups(groups), migrated:true, updatedAt:savedAt, stored:true};
+      return {groups:mergeSavedGroups(groups), migrated:true, updatedAt:savedAt, stored:true, room:savedRoom};
     }
   }
   return {groups:clone(DEFAULT), migrated:false, updatedAt:null, stored:false};
@@ -815,7 +816,7 @@ function saveLocal(at){
   state.updatedAt=at||new Date().toISOString();
   if(!storageOK) return false;
   try{
-    localStorage.setItem(STORE_KEY,JSON.stringify({app:'지원이의 준비물 체크',version:2,updatedAt:state.updatedAt,groups:state.groups,collapsed:ui.collapsed}));
+    localStorage.setItem(STORE_KEY,JSON.stringify({app:'지원이의 준비물 체크',version:2,room:roomId,updatedAt:state.updatedAt,groups:state.groups,collapsed:ui.collapsed}));
     return true;
   }catch(e){
     storageOK=false;
@@ -1739,9 +1740,11 @@ document.addEventListener('keydown',function(e){
 /* =========================================================
    시작
    ========================================================= */
+roomId=resolveRoom();
 var loaded=load();
 state={groups:loaded.groups, updatedAt:loaded.updatedAt||null};
-hadLocalData=!!loaded.stored;
+/* 다른 방의 캐시라면 서버 내용을 우선합니다(이 기기에 있던 내용은 그대로 남아 있어요). */
+hadLocalData=!!loaded.stored && (loaded.room?loaded.room===roomId:roomId===DEFAULT_ROOM);
 ui={gid:state.groups[0].id, filter:'all', q:'', collapsed:savedCollapsed||{}};
 renderFilters();
 render();

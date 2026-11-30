@@ -1396,7 +1396,7 @@ function subscribeChannel(){
     chan=sb.channel('checklists-'+roomId);
     chan.on('postgres_changes',{event:'*',schema:'public',table:SB_TABLE,filter:'room_id=eq.'+roomId},onRemoteRow);
     chan.subscribe(function(status){
-      if(status==='SUBSCRIBED'){ chanOK=true; if(!dbBlocked) setNet('live'); else setNet(dbBlocked==='missing'?'local':'error'); }
+      if(status==='SUBSCRIBED'){ chanOK=true; setNet(dbBlocked?'local':'live'); }
       else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
         if(chanOK!==false) chanOK=false;
         if(!dbBlocked && netState!=='offline') setNet('poll');
@@ -1547,13 +1547,13 @@ function handleDbError(err,isWrite){
     tableMissing=true; dbBlocked='missing';
     if(pushTimer){ clearTimeout(pushTimer); pushTimer=null; }
     setNet('local');
-    showSyncNote('note','ⓘ 공유 저장소가 아직 준비되지 않아 지금은 <b>이 기기에만</b> 저장되고 있어요. 테이블이 만들어지면 자동으로 공유가 켜져요.');
+    showSyncNote('note','ⓘ 함께 쓰기 준비 중이라 지금은 <b>이 기기에만</b> 저장되고 있어요. 준비가 끝나면 자동으로 켜져요.');
     return;
   }
   if(code==='42501' || code==='401' || code==='403' || /row-level security|permission denied|Invalid API key|JWT/i.test(msg)){
     tableMissing=false; dbBlocked='denied';
-    setNet('error');
-    showSyncNote('rls','⚠︎ 공유 저장소 권한 설정이 필요해요. 지금은 <b>이 기기</b>에만 저장되고 있어요.');
+    setNet('local');
+    showSyncNote('rls','ⓘ 함께 쓰기 설정이 아직 마무리되지 않아 지금은 <b>이 기기에만</b> 저장되고 있어요. 준비가 끝나면 자동으로 켜져요.');
     return;
   }
   tableMissing=false;

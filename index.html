@@ -811,9 +811,15 @@ function load(){
   return {groups:clone(DEFAULT), migrated:false, updatedAt:null, stored:false};
 }
 
+/* 문서 버전 시각. 기기 시계가 서로 달라도 항상 이전보다 뒤로 가지 않게 합니다. */
+function nextStamp(){
+  var base=Date.parse(state.updatedAt||'')||0;
+  return new Date(Math.max(Date.now(),base+1)).toISOString();
+}
+
 /* 이 기기(브라우저)에만 저장합니다. at을 주면 서버에서 받은 시각을 그대로 기록합니다. */
 function saveLocal(at){
-  state.updatedAt=at||new Date().toISOString();
+  state.updatedAt=at||nextStamp();
   if(!storageOK) return false;
   try{
     localStorage.setItem(STORE_KEY,JSON.stringify({app:'지원이의 준비물 체크',version:2,room:roomId,updatedAt:state.updatedAt,groups:state.groups,collapsed:ui.collapsed}));
@@ -1474,7 +1480,7 @@ function flushPush(){
   if(pushing){ pushAgain=true; return; }
   pushTimer=null;
   var doc={app:'지원이의 준비물 체크',version:2,groups:state.groups};
-  var iso=new Date().toISOString();
+  var iso=nextStamp();
   pushing=true; pushAgain=false;
   try{
     sb.from(SB_TABLE).upsert({room_id:roomId,data:doc,updated_at:iso},{onConflict:'room_id'}).then(function(res){

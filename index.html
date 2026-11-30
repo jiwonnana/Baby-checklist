@@ -45,10 +45,24 @@ button:active{transform:scale(.985)}
 .appbar{padding:18px max(18px,calc(50% - 346px)) 4px;display:flex;align-items:center;gap:10px}
 .appbar .titles{flex:1;min-width:0}
 .appbar h1{margin:0;font-size:17.5px;letter-spacing:-.02em;font-weight:800}
-.appbar .sub{margin-top:2px;font-size:11.5px;color:var(--ink-2);display:flex;align-items:center;gap:6px}
+.appbar .sub{margin-top:2px;font-size:11.5px;color:var(--ink-2);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 #saveState{font-size:10.5px;color:var(--sage-d);background:#EDF4E9;border-radius:999px;padding:1px 7px;transition:opacity .4s;opacity:0}
 #saveState.on{opacity:1}
 .gearbtn{width:40px;height:40px;flex:0 0 auto;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--ink-2);font-size:16px;display:grid;place-items:center}
+.sharebtn{
+  height:40px;flex:0 0 auto;border-radius:13px;border:1px solid #F0D3C6;background:#FFF6F1;
+  color:#B4623F;font:inherit;font-size:12px;font-weight:800;letter-spacing:-.02em;
+  padding:0 11px;display:flex;align-items:center;gap:4px;
+}
+.sharebtn:active{background:#FDEBE2}
+.net{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;border-radius:999px;padding:1.5px 7px;letter-spacing:-.02em;background:#F3EDE7;color:var(--ink-2);white-space:nowrap;transition:background .3s,color .3s}
+.net i{width:5px;height:5px;border-radius:50%;background:currentColor;display:block;flex:0 0 auto}
+.net.live{background:#E9F3E3;color:#4F7B46}
+.net.syncing{background:#F6F1E5;color:#8A7A5A}
+.net.local{background:#F7EDE6;color:#9A6A48}
+.net.error{background:#FDECE7;color:#BE5238}
+.net.offline{background:#F1EEEB;color:#8B817A}
+.warn .wx{float:right;border:0;background:none;color:inherit;font:inherit;font-size:13px;line-height:1;padding:0 0 0 8px;opacity:.7}
 
 /* ---------- sticky bar ---------- */
 .sticky{
@@ -292,8 +306,9 @@ main{padding:14px 14px 0;max-width:720px;margin:0 auto}
 <header class="appbar">
   <div class="titles">
     <h1>지원이의 준비물 체크</h1>
-    <div class="sub"><span>2027. 3. 출산 · 봄 아기</span><span id="saveState">저장됨</span></div>
+    <div class="sub"><span>2027. 3. 출산 · 봄 아기</span><span id="netState" class="net"><i></i>연결 중…</span><span id="saveState">저장됨</span></div>
   </div>
+  <button class="sharebtn" data-act="share" aria-label="공유 링크 복사">🔗 공유</button>
   <button class="gearbtn" data-act="settings" aria-label="설정">⚙︎</button>
 </header>
 
@@ -312,6 +327,7 @@ main{padding:14px 14px 0;max-width:720px;margin:0 auto}
 </div>
 
 <main>
+  <div class="warn" id="syncwarn" hidden><button class="wx" data-act="sync-note-close" aria-label="닫기">✕</button><span id="syncwarnText"></span></div>
   <div class="warn" id="storewarn" hidden>⚠︎ 이 브라우저에서는 자동 저장이 막혀 있어요. 창을 닫으면 체크한 내용이 사라지니, 사파리나 크롬에서 열어 주세요.</div>
   <section class="dash" id="dash"></section>
   <p class="hint">칩을 탭해 <b>구매·경로</b> 상태를 바꾸고, 품목 이름을 누르면 메모를 고칠 수 있어요. 바뀐 내용은 자동 저장돼요.</p>
@@ -768,47 +784,60 @@ function sanitize(groups){
 function newId(){ return 'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 
 function load(){
-  var groups=null, raw=null;
+  var groups=null, raw=null, savedAt=null, p=null;
   if(storageOK){
     try{
       raw=localStorage.getItem(STORE_KEY);
       if(raw){
-        var p=JSON.parse(raw);
+        p=JSON.parse(raw);
         if(p && Array.isArray(p.groups)) groups=p.groups;
         else if(Array.isArray(p)) groups=p;
         if(p && p.collapsed && typeof p.collapsed==='object') savedCollapsed=p.collapsed;
+        if(p && typeof p.updatedAt==='string' && !isNaN(Date.parse(p.updatedAt))) savedAt=p.updatedAt;
       }
-    }catch(e){ groups=null; }
+    }catch(e){ groups=null; p=null; savedAt=null; }
   }
   if(groups && groups.length){
     if(hasNewTab(groups)){
       var g2=sanitize(groups);
-      if(g2.length) return {groups:g2, migrated:false};
+      if(g2.length) return {groups:g2, migrated:false, updatedAt:savedAt, stored:true};
     }else{
       /* 이전 버전 저장본 → 새 탭 병합. 덮어쓰기 전에 원본을 한 번 백업해 둡니다. */
       try{ if(raw && !localStorage.getItem(BACKUP_KEY)) localStorage.setItem(BACKUP_KEY, raw); }catch(e){}
-      return {groups:mergeSavedGroups(groups), migrated:true};
+      return {groups:mergeSavedGroups(groups), migrated:true, updatedAt:savedAt, stored:true};
     }
   }
-  return {groups:clone(DEFAULT), migrated:false};
+  return {groups:clone(DEFAULT), migrated:false, updatedAt:null, stored:false};
 }
 
-function persist(){
-  state.updatedAt=new Date().toISOString();
-  if(!storageOK) return;
+/* 이 기기(브라우저)에만 저장합니다. at을 주면 서버에서 받은 시각을 그대로 기록합니다. */
+function saveLocal(at){
+  state.updatedAt=at||new Date().toISOString();
+  if(!storageOK) return false;
   try{
     localStorage.setItem(STORE_KEY,JSON.stringify({app:'지원이의 준비물 체크',version:2,updatedAt:state.updatedAt,groups:state.groups,collapsed:ui.collapsed}));
-    flashSaved();
+    return true;
   }catch(e){
     storageOK=false;
     toast('이 브라우저에서는 자동 저장이 안 돼요');
+    return false;
   }
 }
 
-function flashSaved(){
+/* opts.remote: 서버에서 받은 내용을 저장한 경우(다시 서버로 보내지 않음)
+   opts.viewOnly: 접기/펼치기 같은 화면 상태만 바뀐 경우(내용은 그대로) */
+function persist(opts){
+  opts=opts||{};
+  if(opts.remote){ saveLocal(opts.at); return; }
+  saveLocal();
+  flashSaved();
+  if(!opts.viewOnly) queuePush();
+}
+
+function flashSaved(txt){
   var el=document.getElementById('saveState');
   if(!el) return;
-  el.textContent='저장됨';
+  el.textContent=txt||'저장됨';
   el.classList.add('on');
   clearTimeout(saveTimer);
   saveTimer=setTimeout(function(){ el.classList.remove('on'); },1100);
@@ -1044,6 +1073,7 @@ function closeSheet(){
   sheetOpen=false;
   document.body.classList.remove('lock');
   setTimeout(function(){ if(!sheetOpen) sheet.innerHTML=''; },300);
+  setTimeout(flushDeferred,320);
 }
 
 function openEditor(opts){
@@ -1136,8 +1166,13 @@ function openSettings(){
         '<button class="x" data-act="close-sheet" aria-label="닫기">✕</button></div>';
   html+='<div class="sheetbody">';
   html+='<p class="help">지금 <b>'+t.total+'개</b> 품목 · 구매완료 <b>'+t.done+'</b>개 · 경로 정함 <b>'+(t.fresh+t.hand+t.plan+t.cdone)+'</b>개.<br>'+
-        '바꾼 내용은 <b>이 기기 이 브라우저에만</b> 자동 저장돼요. 폰과 PC를 같이 쓰거나 나중에 되돌릴 때는 JSON으로 내보내 두세요.'+
+        '바꾼 내용은 이 기기와 <b>공유 방</b>에 자동 저장돼요. 폰과 PC를 같이 쓰거나 나중에 되돌릴 때는 JSON으로 내보내 두세요.'+
         (storageOK?'':'<br><b style="color:#BE5238">지금 이 환경에서는 자동 저장이 막혀 있어요. 창을 닫으면 바뀐 내용이 사라져요.</b>')+'</p>';
+  html+='<div class="divider"></div>';
+  html+='<p class="help"><b>공유 중인 목록</b><br>방 코드 <b>'+esc(roomId||'—')+'</b> · 연결 상태 <b>'+esc(NETTXT[netState]||'')+'</b><br>남편 폰에서 같은 목록을 보려면 공유 링크를 보내 주세요.</p>';
+  html+='<div class="setrow"><button class="btn primary" data-act="share">공유 링크 복사</button>'+
+        '<button class="btn ghost" data-act="share-sheet">링크 보기</button></div>';
+  html+='<div class="divider"></div>';
   html+='<div class="setrow"><button class="btn ghost" data-act="export">JSON 내보내기</button>'+
         '<button class="btn ghost" data-act="import">JSON 불러오기</button></div>';
   html+='<div class="divider"></div>';
@@ -1246,6 +1281,357 @@ function resetAll(){
 }
 
 /* =========================================================
+   Supabase 실시간 공유
+   방(room_id) 하나에 체크리스트 전체를 jsonb로 두고, 바뀌면 바로 upsert.
+   다른 기기의 변경은 Realtime으로 받고, 끊기면 주기적 새로고침으로 메꿉니다.
+   ========================================================= */
+var SB_URL='https://vmrcstnytblkogsvepkz.supabase.co';
+var SB_KEY='sb_publishable_815ZYV6xg1_8oVxdREt9Tg_U2AuxL2z';
+var SB_TABLE='checklists';
+var DEFAULT_ROOM='jiwon-baby-2027';
+var ROOM_KEY='jwon-baby-checklist-room';
+var PUSH_DELAY=420;
+var POLL_MS=20000;
+
+var NETTXT={init:'연결 중…',syncing:'동기화 중…',live:'실시간 공유 중',poll:'공유 중 (자동 갱신)',local:'이 기기에만 저장',error:'공유 오류',offline:'오프라인'};
+var roomId='';
+var sb=null, chan=null, chanOK=false;
+var netState='init';
+var pushTimer=null, pushing=false, pushAgain=false;
+var tableMissing=false;
+var fetchSeq=0;
+var pollTimer=null;
+var deferredRemote=null;
+var hadLocalData=false;
+var syncNoteKind='', syncNoteClosed={};
+
+function cleanRoom(s){
+  s=String(s||'').trim().toLowerCase().slice(0,60);
+  s=s.replace(/[^a-z0-9._-]+/g,'-').replace(/^-+|-+$/g,'');
+  return s;
+}
+function resolveRoom(){
+  var m=/[?&]room=([^&#]*)/.exec(location.search||'');
+  var r='';
+  if(m){ try{ r=cleanRoom(decodeURIComponent(m[1])); }catch(e){ r=''; } }
+  if(!r){ try{ r=cleanRoom(localStorage.getItem(ROOM_KEY)||''); }catch(e){ r=''; } }
+  if(!r) r=DEFAULT_ROOM;
+  try{ localStorage.setItem(ROOM_KEY,r); }catch(e){}
+  return r;
+}
+function shareURL(){ return location.origin+location.pathname+'?room='+encodeURIComponent(roomId); }
+function hasGroup(id){
+  for(var i=0;i<state.groups.length;i++){ if(state.groups[i].id===id) return true; }
+  return false;
+}
+function setNet(s,txt){
+  netState=s;
+  var el=document.getElementById('netState');
+  if(!el) return;
+  el.className='net '+(s==='poll'?'syncing':s);
+  el.innerHTML='<i></i>'+esc(txt||NETTXT[s]||'');
+  el.title='방 코드: '+roomId;
+}
+function showSyncNote(kind,html){
+  var box=document.getElementById('syncwarn');
+  if(!box) return;
+  if(syncNoteClosed[kind]) return;
+  syncNoteKind=kind;
+  document.getElementById('syncwarnText').innerHTML=html;
+  box.hidden=false;
+}
+function hideSyncNote(kind){
+  if(kind && syncNoteKind!==kind) return;
+  var box=document.getElementById('syncwarn');
+  if(box) box.hidden=true;
+  syncNoteKind='';
+  syncNoteClosed={};
+}
+
+function loadLib(cb){
+  if(window.supabase && window.supabase.createClient) return cb(null);
+  var s=document.createElement('script');
+  s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+  s.async=true;
+  s.onload=function(){ cb(window.supabase&&window.supabase.createClient?null:new Error('no-lib')); };
+  s.onerror=function(){ cb(new Error('load-error')); };
+  document.head.appendChild(s);
+}
+
+function syncInit(){
+  roomId=resolveRoom();
+  setNet('init');
+  loadLib(function(err){
+    if(err || !(window.supabase && window.supabase.createClient)){
+      setNet('local');
+      showSyncNote('lib','ⓘ 공유 기능을 불러오지 못했어요. 체크한 내용은 <b>이 기기</b>에 저장돼요.');
+      return;
+    }
+    try{
+      sb=window.supabase.createClient(SB_URL,SB_KEY,{
+        auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
+        realtime:{params:{eventsPerSecond:10}}
+      });
+    }catch(e){
+      sb=null; setNet('local');
+      showSyncNote('lib','ⓘ 공유 기능을 시작하지 못했어요. 체크한 내용은 <b>이 기기</b>에 저장돼요.');
+      return;
+    }
+    subscribeChannel();
+    initialPull();
+    startPoll();
+    bindWake();
+  });
+}
+
+function subscribeChannel(){
+  if(!sb) return;
+  try{
+    if(chan){ try{ sb.removeChannel(chan); }catch(e){} chan=null; }
+    chan=sb.channel('checklists-'+roomId);
+    chan.on('postgres_changes',{event:'*',schema:'public',table:SB_TABLE,filter:'room_id=eq.'+roomId},onRemoteRow);
+    chan.subscribe(function(status){
+      if(status==='SUBSCRIBED'){ chanOK=true; if(!tableMissing) setNet('live'); }
+      else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
+        if(chanOK!==false) chanOK=false;
+        if(!tableMissing && netState!=='offline') setNet('poll');
+        setTimeout(function(){ if(!chanOK && !tableMissing){ subscribeChannel(); } },9000);
+      }else if(status==='CLOSED'){
+        chanOK=false;
+      }
+    });
+  }catch(e){
+    chanOK=false;
+    if(!tableMissing) setNet('poll');
+  }
+}
+
+/* 서버에서 현재 방 문서를 한 번 읽어 옵니다. */
+function fetchRow(cb){
+  if(!sb) return;
+  var seq=++fetchSeq;
+  try{
+    sb.from(SB_TABLE).select('data,updated_at').eq('room_id',roomId).limit(1).then(function(res){
+      if(seq!==fetchSeq) return;
+      if(res && res.error){ cb(res.error,null); return; }
+      var row=(res && res.data && res.data[0])||null;
+      cb(null,row);
+    },function(){ if(seq===fetchSeq) cb({offline:true},null); });
+  }catch(e){ cb({offline:true},null); }
+}
+
+function initialPull(){
+  if(!sb) return;
+  if(!tableMissing) setNet('syncing');
+  fetchRow(function(err,row){
+    if(err){ handleDbError(err); return; }
+    tableMissing=false;
+    hideSyncNote();
+    var curAt=Date.parse(state.updatedAt||'')||0;
+    if(!row){ if(!chanOK) subscribeChannel(); flushPush(); return; }
+    var at=Date.parse(row.updated_at||'')||0;
+    if(hadLocalData && curAt && curAt>at+1500){ flushPush(); return; }
+    if(!applyRemote(row.data,at,{silent:true})){ flushPush(); return; }
+    if(!chanOK) subscribeChannel();
+    setNet(chanOK?'live':'poll');
+  });
+}
+
+function refreshNow(){
+  if(!sb || tableMissing) return;
+  fetchRow(function(err,row){
+    if(err){ handleDbError(err); return; }
+    tableMissing=false;
+    hideSyncNote();
+    if(!row){ if(!pushing&&!pushTimer) flushPush(); return; }
+    var at=Date.parse(row.updated_at||'')||0;
+    if(pushing||pushTimer){ if(!deferredRemote) deferredRemote={data:row.data,at:at}; return; }
+    var curAt=Date.parse(state.updatedAt||'')||0;
+    if(at>curAt){
+      if(sheetOpen){ if(!deferredRemote) deferredRemote={data:row.data,at:at}; }
+      else applyRemote(row.data,at);
+    }
+    setNet(chanOK?'live':'poll');
+  });
+}
+
+function queuePush(){
+  if(!sb || tableMissing) return;
+  if(pushTimer) clearTimeout(pushTimer);
+  pushTimer=setTimeout(function(){ pushTimer=null; flushPush(); },PUSH_DELAY);
+  if(netState!=='live') setNet('syncing');
+}
+
+function flushPush(){
+  if(!sb || tableMissing) return;
+  if(pushing){ pushAgain=true; return; }
+  pushTimer=null;
+  var doc={app:'지원이의 준비물 체크',version:2,groups:state.groups};
+  var iso=new Date().toISOString();
+  pushing=true; pushAgain=false;
+  try{
+    sb.from(SB_TABLE).upsert({room_id:roomId,data:doc,updated_at:iso},{onConflict:'room_id'}).then(function(res){
+      pushing=false;
+      if(res && res.error){ handleDbError(res.error,true); if(pushAgain){ pushAgain=false; flushPush(); } return; }
+      tableMissing=false;
+      hideSyncNote();
+      deferredRemote=null;
+      if(!state.updatedAt || (Date.parse(state.updatedAt)||0)<(Date.parse(iso)||0)) saveLocal(iso);
+      flashSaved('공유됨');
+      setNet(chanOK?'live':'poll');
+      if(pushAgain){ pushAgain=false; flushPush(); }
+    },function(){
+      pushing=false;
+      setNet(navigator.onLine?'error':'offline');
+      if(pushAgain){ pushAgain=false; flushPush(); }
+    });
+  }catch(e){
+    pushing=false;
+    setNet('error');
+  }
+}
+
+function flushDeferred(){
+  if(!deferredRemote) return;
+  var d=deferredRemote; deferredRemote=null;
+  if(pushing||pushTimer||sheetOpen) { if(!deferredRemote) deferredRemote=d; return; }
+  var curAt=Date.parse(state.updatedAt||'')||0;
+  if(d.at && d.at<=curAt) return;
+  applyRemote(d.data,d.at);
+}
+
+function onRemoteRow(p){
+  if(!p || p.eventType==='DELETE' || !p.new) return;
+  var row=p.new;
+  if(row.room_id!==roomId) return;
+  var at=Date.parse(row.updated_at||'')||0;
+  if(pushing||pushTimer){ if(!deferredRemote) deferredRemote={data:row.data,at:at}; return; }
+  var curAt=Date.parse(state.updatedAt||'')||0;
+  if(at && at<=curAt) return;
+  if(sheetOpen){ deferredRemote={data:row.data,at:at}; return; }
+  applyRemote(row.data,at);
+}
+
+function applyRemote(data,at,opts){
+  opts=opts||{};
+  var groups=null;
+  if(data){
+    if(Array.isArray(data.groups)) groups=data.groups;
+    else if(Array.isArray(data)) groups=data;
+  }
+  if(!groups || !groups.length) return false;
+  var cls;
+  try{ cls=hasNewTab(groups)?sanitize(groups):mergeSavedGroups(groups); }catch(e){ return false; }
+  if(!cls || !cls.length) return false;
+
+  state={groups:cls, updatedAt:new Date(at||Date.now()).toISOString()};
+  if(!hasGroup(ui.gid)) ui.gid=state.groups[0].id;
+  saveLocal(state.updatedAt);
+  flashSaved('동기화됨');
+  render();
+  if(!opts.silent) toast('같이 쓰는 목록에 새로 바뀐 내용이 있어요');
+  return true;
+}
+
+function handleDbError(err,isWrite){
+  var code=String((err&&(err.code||err.status))||'');
+  var msg=String((err&&err.message)||'');
+  if(err && err.offline){ setNet(navigator.onLine?'error':'offline'); return; }
+  if(code==='PGRST205' || code==='42P01' || code==='404' || /Could not find the table|does not exist/i.test(msg)){
+    tableMissing=true;
+    if(pushTimer){ clearTimeout(pushTimer); pushTimer=null; }
+    setNet('local');
+    showSyncNote('note','ⓘ 공유 저장소가 아직 준비되지 않아 지금은 <b>이 기기에만</b> 저장되고 있어요. 테이블이 만들어지면 자동으로 공유가 켜져요.');
+    return;
+  }
+  if(code==='42501' || code==='401' || code==='403' || /row-level security|permission denied|Invalid API key|JWT/i.test(msg)){
+    tableMissing=false;
+    setNet('error');
+    showSyncNote('rls','⚠︎ 공유 저장소 권한 설정이 필요해요. 지금은 <b>이 기기</b>에만 저장되고 있어요.');
+    return;
+  }
+  tableMissing=false;
+  setNet(navigator.onLine?'error':'offline');
+  if(isWrite) showSyncNote('err','⚠︎ 공유 서버에 저장하지 못했어요. 이 기기에는 저장돼 있어요.');
+}
+
+function startPoll(){
+  clearInterval(pollTimer);
+  pollTimer=setInterval(function(){
+    if(!sb) return;
+    if(document.visibilityState!=='visible') return;
+    if(tableMissing){ initialPull(); return; }
+    if(pushing||pushTimer) return;
+    refreshNow();
+  },POLL_MS);
+}
+
+function bindWake(){
+  document.addEventListener('visibilitychange',function(){
+    if(!sb) return;
+    if(document.visibilityState==='hidden'){
+      if(pushTimer){ clearTimeout(pushTimer); pushTimer=null; flushPush(); }
+    }else{
+      refreshNow();
+    }
+  });
+  window.addEventListener('focus',function(){ refreshNow(); flushDeferred(); });
+  window.addEventListener('online',function(){
+    if(!sb){ return; }
+    setNet('syncing');
+    if(tableMissing) initialPull(); else refreshNow();
+  });
+  window.addEventListener('offline',function(){ setNet('offline'); });
+  window.addEventListener('pagehide',function(){
+    if(pushTimer){ clearTimeout(pushTimer); pushTimer=null; flushPush(); }
+  });
+}
+
+/* ---------- 공유 링크 ---------- */
+function copyShareLink(){
+  var url=shareURL();
+  var ok=function(){
+    toast('남편에게 보낼 공유 링크를 복사했어요');
+  };
+  var fallback=function(){
+    var ta=document.createElement('textarea');
+    ta.value=url;
+    ta.setAttribute('readonly','');
+    ta.style.position='fixed';
+    ta.style.top='-1000px';
+    ta.style.opacity='0';
+    document.body.appendChild(ta);
+    try{
+      ta.focus(); ta.select();
+      if(ta.setSelectionRange) ta.setSelectionRange(0,url.length);
+      var done=document.execCommand('copy');
+      ta.remove();
+      if(done){ ok(); return; }
+    }catch(e){ try{ ta.remove(); }catch(e2){} }
+    openShareSheet();
+    toast('링크를 길게 눌러서 복사해 줘');
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(ok,fallback);
+  }else{
+    fallback();
+  }
+}
+
+function openShareSheet(){
+  var url=shareURL();
+  var html='';
+  html+='<div class="sheethead"><h2>공유 링크</h2><button class="x" data-act="close-sheet" aria-label="닫기">✕</button></div>';
+  html+='<div class="sheetbody">';
+  html+='<p class="help">아래 링크를 남편 폰에서 열면 <b>같은 체크리스트</b>를 함께 보고 고칠 수 있어요. 방 코드는 <b>'+esc(roomId)+'</b> 예요.<br>연결 상태: <b>'+esc(NETTXT[netState]||'')+'</b></p>';
+  html+='<label class="field"><span>공유 링크</span><input type="text" id="f-share" readonly value="'+esc(url)+'" onclick="this.select()"></label>';
+  html+='<p class="help">링크에 들어 있는 방 코드를 아는 사람만 이 목록에 들어와요. 한쪽에서 체크하면 다른 쪽 화면에도 바로 바뀌어요.</p>';
+  html+='</div>';
+  html+='<div class="sheetfoot"><button class="btn primary" data-act="share-copy">링크 복사</button></div>';
+  openSheet(html);
+}
+
+/* =========================================================
    이벤트
    ========================================================= */
 document.addEventListener('click',function(e){
@@ -1281,7 +1667,7 @@ document.addEventListener('click',function(e){
     var key=gid+'.'+sec;
     ui.collapsed[key]=!ui.collapsed[key];
     el.parentNode.classList.toggle('closed', !!ui.collapsed[key]);
-    persist();
+    persist({viewOnly:true});
     return;
   }
   if(act==='buy'||act==='carrot'){
@@ -1308,6 +1694,14 @@ document.addEventListener('click',function(e){
     return;
   }
   if(act==='settings'){ openSettings(); return; }
+  if(act==='share'||act==='share-copy'){ copyShareLink(); return; }
+  if(act==='share-sheet'){ openShareSheet(); return; }
+  if(act==='sync-note-close'){
+    syncNoteClosed[syncNoteKind||'note']=true;
+    document.getElementById('syncwarn').hidden=true;
+    return;
+  }
+  if(act==='sync-retry'){ if(sb) initialPull(); return; }
   if(act==='close-sheet'){ closeSheet(); return; }
   if(act==='save-item'){ saveEditor(); return; }
   if(act==='delete-item'){ deleteEditing(); return; }
@@ -1340,7 +1734,8 @@ document.addEventListener('keydown',function(e){
    시작
    ========================================================= */
 var loaded=load();
-state={groups:loaded.groups};
+state={groups:loaded.groups, updatedAt:loaded.updatedAt||null};
+hadLocalData=!!loaded.stored;
 ui={gid:state.groups[0].id, filter:'all', q:'', collapsed:savedCollapsed||{}};
 renderFilters();
 render();
@@ -1351,6 +1746,7 @@ if(loaded.migrated){
 if(!storageOK){
   document.getElementById('storewarn').hidden=false;
 }
+syncInit();
 })();
 </script>
 </body>
